@@ -4,6 +4,8 @@ local M = {}
 local MAX_WIDTH = 100
 local MARGIN = 4
 
+local ns = api.nvim_create_namespace("slides")
+
 local function setlocal(win, options)
   for name, value in pairs(options) do
     api.nvim_set_option_value(name, value, { win = win, scope = "local" })
@@ -95,11 +97,25 @@ function M.close(wins)
   end
 end
 
+-- Neovim masque déjà les ``` tout seul, mais render-markdown.nvim désactive ça partout
+local function hide_fences(buf)
+  api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+  local ok, parser = pcall(vim.treesitter.get_parser, buf, "markdown")
+  if not ok or not parser or vim.fn.has("nvim-0.11") == 0 then
+    return
+  end
+  local query = vim.treesitter.query.parse("markdown", "(fenced_code_block_delimiter) @fence")
+  for _, node in query:iter_captures(parser:parse()[1]:root(), buf) do
+    api.nvim_buf_set_extmark(buf, ns, node:start(), 0, { conceal_lines = "" })
+  end
+end
+
 function M.set_content(win, lines)
   local buf = api.nvim_win_get_buf(win)
   vim.bo[buf].modifiable = true
   api.nvim_buf_set_lines(buf, 0, -1, false, lines)
   vim.bo[buf].modifiable = false
+  hide_fences(buf)
   api.nvim_win_set_cursor(win, { 1, 0 })
 end
 

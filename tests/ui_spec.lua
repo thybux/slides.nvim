@@ -127,6 +127,22 @@ test("contenu centré, y compris après redimensionnement", function()
   end)
 end)
 
+test("le focus reste sur la slide si un autre autocmd le déplace au resize", function()
+  -- LazyVim fait exactement ça
+  local id = api.nvim_create_autocmd("VimResized", { command = "tabdo wincmd =" })
+  present(DECK, function()
+    local win = api.nvim_get_current_win()
+    resize(60, 16)
+    vim.wait(200, function()
+      return api.nvim_get_current_win() == win
+    end)
+    eq(win, api.nvim_get_current_win())
+    press("n")
+    eq({ "## B" }, content())
+  end)
+  api.nvim_del_autocmd(id)
+end)
+
 test("slide trop longue : défile sans recouvrir le footer", function()
   local lines = { "# Long" }
   for i = 1, 100 do
@@ -147,6 +163,19 @@ test("terminal minuscule : pas d'erreur", function()
     eq({ "## B" }, content())
     -- Neovim ne peut pas restaurer cmdheight=2 dans 3 lignes.
     resize(80, 24)
+  end)
+end)
+
+test("les lignes ``` sont masquées sans dépendre des requêtes Treesitter", function()
+  present(DECK, function()
+    local ns = api.nvim_create_namespace("slides")
+    local rows = vim.tbl_map(function(mark)
+      return mark[2]
+    end, api.nvim_buf_get_extmarks(0, ns, 0, -1, {}))
+    eq({ 2, 4 }, rows)
+    eq(3, api.nvim_win_get_config(0).height)
+    press("n")
+    eq({}, api.nvim_buf_get_extmarks(0, ns, 0, -1, {}))
   end)
 end)
 

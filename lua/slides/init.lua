@@ -21,6 +21,13 @@ local function show(index)
   layout()
 end
 
+-- un autre autocmd (tabdo wincmd = chez LazyVim) peut rendre le focus à la fenêtre du dessous
+local function refocus()
+  if state and api.nvim_win_get_config(0).relative == "" then
+    api.nvim_set_current_win(state.wins.content)
+  end
+end
+
 local function open(tabstop)
   local buf = ui.open(state.wins, tabstop)
 
@@ -29,7 +36,13 @@ local function open(tabstop)
   end
 
   local group = api.nvim_create_augroup("slides", {})
-  api.nvim_create_autocmd("VimResized", { group = group, callback = layout })
+  api.nvim_create_autocmd("VimResized", {
+    group = group,
+    callback = function()
+      layout()
+      vim.schedule(refocus)
+    end,
+  })
   api.nvim_create_autocmd("WinClosed", {
     group = group,
     callback = function(args)
