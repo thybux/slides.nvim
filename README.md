@@ -56,3 +56,7 @@ Les slides sont figées au lancement : relancer `:SlidesStart` après une modifi
 ```sh
 nvim -u NONE -l tests/run.lua
 ```
+
+## Licence
+
+[MIT](LICENSE)
